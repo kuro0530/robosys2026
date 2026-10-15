@@ -1,11 +1,16 @@
-#!/usr/bin/python3
-import sys
 
-x = 0                     #もともと0.0だったのを0に変更
-for line in sys.stdin:
+    x += tonum(line)#!/usr/bin/python3
+import sys
+#本来は関数の前後に空行を2行あける（スライドの都合で省略）
+def tonum(s):   #def 関数の名前(引数)で関数を定義
     try:
-        x += int(line)    #intは文字列を整数に（失敗すると例外発生）
-    except ValueError:    #第3回で見たエラーの名前
-        x += float(line)
+        return int(s)
+    except ValueError:
+        return float(s)
+
+x = 0
+for line in sys.stdin:
+line = line.rstrip()    #for文の下にこの行を挿入   
+ x += tonum(line)
 
 print(x)
