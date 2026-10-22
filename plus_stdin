@@ -1,4 +1,9 @@
 
+#!/usr/bin/python3
+# SPDX-FileCopyrightText: 2026 Mino ryota  <付けたければメールアドレス>
+
+import sys
+・・・
     x += tonum(line)#!/usr/bin/python3
 import sys
 #本来は関数の前後に空行を2行あける（スライドの都合で省略）
