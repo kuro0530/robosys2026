@@ -1,28 +1,13 @@
-
 #!/usr/bin/python3
-# SPDX-FileCopyrightText: 2026 Mino ryota  <付けたければメールアドレス>
-
+# SPDX-FileCopyrightText: 2026 Ryota Mino
+# SPDX-License-Identifier: BSD-3-Clause
 import sys
-・・・
-    x += tonum(line)#!/usr/bin/python3
-import sys
-#本来は関数の前後に空行を2行あける（スライドの都合で省略）
-def tonum(s):   #def 関数の名前(引数)で関数を定義
-    try:
-<<<<<<< HEAD
-        return int(s)
-    except ValueError:
-        return float(s)
 
-x = 0
+ans = 0
 for line in sys.stdin:
-line = line.rstrip()    #for文の下にこの行を挿入   
- x += tonum(line)
-=======
-        x += int(line)    #intは文字列を整数に（失敗すると例外発生）
-    except ValueError:    #第3回で見たエラーの名前
-      x += tonum(line.rstrip())   #line.rstrip()で末尾の改行を除去
+    try:
+        ans += int(line)
+    except ValueError:
+        sys.exit(1)
 
->>>>>>> 76a4d635d32850ab6f9edc7d4c0ee1801a2b951b
-
-print(x)
+print(ans)
