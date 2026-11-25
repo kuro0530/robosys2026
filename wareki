@@ -2,37 +2,67 @@
 # SPDX-FileCopyrightText: 2026 Ryota Mino
 # SPDX-License-Identifier: BSD-3-Clause
 
+import argparse
 import re
 import sys
 
 ERAS = [
-    ("令和", 2019),
-    ("平成", 1989),
-    ("昭和", 1926),
-    ("大正", 1912),
-    ("明治", 1868),
+    ("令和", 2019, None),
+    ("平成", 1989, 2019),
+    ("昭和", 1926, 1989),
+    ("大正", 1912, 1926),
+    ("明治", 1868, 1912),
 ]
 
 
-def convert_year(match):
-    year = int(match.group(1))
+def to_wareki(year: int, use_gannen: bool) -> str:
     if year < 1868:
         raise ValueError(f"Unsupported year: {year}")
-    for name, start in ERAS:
+    for name, start, _ in ERAS:
         if year >= start:
             era_year = year - start + 1
-            return f"{name}{era_year}年"
+            year_str = "元" if (use_gannen and era_year == 1) else str(era_year)
+            return f"{name}{year_str}年"
     raise ValueError(f"Unsupported year: {year}")
 
 
+def to_seireki(era_name: str, era_year_str: str) -> str:
+    era_year = 1 if era_year_str == "元" else int(era_year_str)
+    if era_year < 1:
+        raise ValueError(f"Invalid era year: {era_name}{era_year_str}年")
+    for name, start, end in ERAS:
+        if name == era_name:
+            year = start + era_year - 1
+            if end is not None and year > end:
+                raise ValueError(f"Out of range era year: {era_name}{era_year_str}年")
+            return f"{year}年"
+    raise ValueError(f"Unknown era: {era_name}")
+
+
 def main():
+    parser = argparse.ArgumentParser(
+        description="Convert between Western and Japanese era years."
+    )
+    parser.add_argument(
+        "-r", "--reverse", action="store_true", help="Convert Japanese era to Western year"
+    )
+    parser.add_argument(
+        "-g", "--gannen", action="store_true", help="Use 元年 instead of 1年"
+    )
+    args = parser.parse_args()
+
     text = sys.stdin.read()
     if not text:
         sys.stderr.write("Error: input is empty\n")
         sys.exit(1)
 
     try:
-        result = re.sub(r"(\d{4})年", convert_year, text)
+        if args.reverse:
+            pattern = re.compile(r"(明治|大正|昭和|平成|令和)(元|\d+)年")
+            result = pattern.sub(lambda m: to_seireki(m.group(1), m.group(2)), text)
+        else:
+            pattern = re.compile(r"(\d{4})年")
+            result = pattern.sub(lambda m: to_wareki(int(m.group(1)), args.gannen), text)
     except ValueError as e:
         sys.stderr.write(f"Error: {e}\n")
         sys.exit(1)
