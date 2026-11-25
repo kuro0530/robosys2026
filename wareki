@@ -1,0 +1,44 @@
+#!/usr/bin/python3
+# SPDX-FileCopyrightText: 2026 Ryota Mino
+# SPDX-License-Identifier: BSD-3-Clause
+
+import re
+import sys
+
+ERAS = [
+    ("令和", 2019),
+    ("平成", 1989),
+    ("昭和", 1926),
+    ("大正", 1912),
+    ("明治", 1868),
+]
+
+
+def convert_year(match):
+    year = int(match.group(1))
+    if year < 1868:
+        raise ValueError(f"Unsupported year: {year}")
+    for name, start in ERAS:
+        if year >= start:
+            era_year = year - start + 1
+            return f"{name}{era_year}年"
+    raise ValueError(f"Unsupported year: {year}")
+
+
+def main():
+    text = sys.stdin.read()
+    if not text:
+        sys.stderr.write("Error: input is empty\n")
+        sys.exit(1)
+
+    try:
+        result = re.sub(r"(\d{4})年", convert_year, text)
+    except ValueError as e:
+        sys.stderr.write(f"Error: {e}\n")
+        sys.exit(1)
+
+    sys.stdout.write(result)
+
+
+if __name__ == "__main__":
+    main()
