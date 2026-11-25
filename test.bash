@@ -1,26 +1,57 @@
-#!/bin/bash
-SPDX-FileCopyrightText: 2026 Taro Suzuki
-SPDX-License-Identifier: BSD-3-Clause
-ng () {                 # 関数ngの定義（P18と同じ）
-    echo ${1}行目のテスト失敗
-    res=1               # 失敗したことを記録
+#!/bin/bash -xv
+# SPDX-FileCopyrightText: 2026 Ryota Mino
+# SPDX-License-Identifier: BSD-3-Clause
+
+ng () {
+    echo "${1}行目が違うよ"
+    res=1
 }
 
-res=0                   # 0: 失敗なし（ngが呼ばれると1になる）
+res=0
 
-NORMAL INPUT
-out=$(seq 5 | ./plus_stdin)       # 表の1行目: plusの出力を変数outに記録
-[ "$?" = 0 ]       ng "$LINENO"
-[ "${out}" = 15 ]  ng "$LINENO" # 期待する出力（15）でなければngを呼び出す
+### 正常系: 西暦 -> 和暦 ###
+out=$(echo "2026年11月25日" | ./wareki)
+[ "${out}" = "令和8年11月25日" ] || ng "$LINENO"
 
-STRANGE INPUT
-out=$(echo あ | ./plus_stdin)      #計算できない値を入力してみる
-[ "$?" = 1 ]       ng "$LINENO" #終了ステータスが1なのを確認
-[ "${out}" = "" ]  ng "$LINENO" #上の行と入れ替えるとダメ（なぜ？）
+### 正常系: 全元号の境界年（1年表記） ###
+out=$(printf "1868年\n1912年\n1926年\n1989年\n2019年\n" | ./wareki)
+[ "${out}" = $'明治1年\n大正1年\n昭和1年\n平成1年\n令和1年' ] || ng "$LINENO"
 
-out=$(echo | ./plus_stdin)         #なにも入力しない
-[ "$?" = 1 ]       ng "$LINENO" #これも異常終了する
-[ "${out}" = "" ]  ng "$LINENO"
+### 正常系: 元年オプション (-g) ###
+out=$(echo "2019年5月1日" | ./wareki -g)
+[ "${out}" = "令和元年5月1日" ] || ng "$LINENO"
 
-[ "${res}" = 0 ] && echo OK       # 通ったのが（人間に）分かるように表示
-exit $res                         # 終了ステータスを返して終了（機械向け）
+### 正常系: 和暦 -> 西暦 (-r) ###
+out=$(printf "昭和64年\n平成元年\n令和8年\n" | ./wareki -r)
+[ "${out}" = $'1989年\n1989年\n2026年' ] || ng "$LINENO"
+
+### 正常系: 年を含まない文字列はそのまま出力 ###
+out=$(echo "こんにちは世界" | ./wareki)
+[ "${out}" = "こんにちは世界" ] || ng "$LINENO"
+
+### 異常系: 空入力 ###
+out=$(printf "" | ./wareki 2>/dev/null)
+[ "$?" = 1 ] || ng "$LINENO"
+[ "${out}" = "" ] || ng "$LINENO"
+
+### 異常系: 明治より前の西暦 ###
+out=$(echo "1867年" | ./wareki 2>/dev/null)
+[ "$?" = 1 ] || ng "$LINENO"
+[ "${out}" = "" ] || ng "$LINENO"
+
+### 異常系: 存在しない和暦の年 (-r) ###
+out=$(echo "昭和70年" | ./wareki -r 2>/dev/null)
+[ "$?" = 1 ] || ng "$LINENO"
+[ "${out}" = "" ] || ng "$LINENO"
+
+out=$(echo "令和0年" | ./wareki -r 2>/dev/null)
+[ "$?" = 1 ] || ng "$LINENO"
+[ "${out}" = "" ] || ng "$LINENO"
+
+### 異常系: 不正なオプション ###
+out=$(echo "2026年" | ./wareki --unknown 2>/dev/null)
+[ "$?" = 2 ] || ng "$LINENO"
+[ "${out}" = "" ] || ng "$LINENO"
+
+[ "${res}" = 0 ] && echo OK
+exit $res
