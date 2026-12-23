@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Ryota Mino
 # SPDX-License-Identifier: BSD-3-Clause
 
@@ -7,20 +7,30 @@ import re
 import sys
 
 ERAS = [
-    ("令和", 2019, None),
-    ("平成", 1989, 2019),
-    ("昭和", 1926, 1989),
-    ("大正", 1912, 1926),
-    ("明治", 1868, 1912),
+    ("令和", (2019, 5, 1), None),
+    ("平成", (1989, 1, 8), 2019),
+    ("昭和", (1926, 12, 25), 1989),
+    ("大正", (1912, 7, 30), 1926),
+    ("明治", (1868, 1, 25), 1912),
 ]
 
 
-def to_wareki(year: int, use_gannen: bool) -> str:
+def to_wareki(year: int, month: int | None, day: int | None, use_gannen: bool) -> str:
     if year < 1868:
         raise ValueError(f"Unsupported year: {year}")
-    for name, start, _ in ERAS:
-        if year >= start:
-            era_year = year - start + 1
+
+    if month is not None and day is not None:
+        target = (year, month, day)
+        for name, start_date, _ in ERAS:
+            if target >= start_date:
+                era_year = year - start_date[0] + 1
+                year_str = "元" if (use_gannen and era_year == 1) else str(era_year)
+                return f"{name}{year_str}年{month}月{day}日"
+        raise ValueError(f"Unsupported date: {year}年{month}月{day}日")
+
+    for name, start_date, _ in ERAS:
+        if year >= start_date[0]:
+            era_year = year - start_date[0] + 1
             year_str = "元" if (use_gannen and era_year == 1) else str(era_year)
             return f"{name}{year_str}年"
     raise ValueError(f"Unsupported year: {year}")
@@ -30,10 +40,10 @@ def to_seireki(era_name: str, era_year_str: str) -> str:
     era_year = 1 if era_year_str == "元" else int(era_year_str)
     if era_year < 1:
         raise ValueError(f"Invalid era year: {era_name}{era_year_str}年")
-    for name, start, end in ERAS:
+    for name, start_date, end_year in ERAS:
         if name == era_name:
-            year = start + era_year - 1
-            if end is not None and year > end:
+            year = start_date[0] + era_year - 1
+            if end_year is not None and year > end_year:
                 raise ValueError(f"Out of range era year: {era_name}{era_year_str}年")
             return f"{year}年"
     raise ValueError(f"Unknown era: {era_name}")
@@ -61,8 +71,16 @@ def main():
             pattern = re.compile(r"(明治|大正|昭和|平成|令和)(元|\d+)年")
             result = pattern.sub(lambda m: to_seireki(m.group(1), m.group(2)), text)
         else:
-            pattern = re.compile(r"(\d{4})年")
-            result = pattern.sub(lambda m: to_wareki(int(m.group(1)), args.gannen), text)
+            pattern = re.compile(r"(\d{4})年(?:(\d{1,2})月(\d{1,2})日)?")
+            result = pattern.sub(
+                lambda m: to_wareki(
+                    int(m.group(1)),
+                    int(m.group(2)) if m.group(2) else None,
+                    int(m.group(3)) if m.group(3) else None,
+                    args.gannen,
+                ),
+                text,
+            )
     except ValueError as e:
         sys.stderr.write(f"Error: {e}\n")
         sys.exit(1)
